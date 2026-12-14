@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Селекторы CSS</title>
+    <style>
+        * { box-sizing: border-box; }
+        p { color: #333; }
+        .lead { font-weight: bold; }
+        #title { color: darkgreen; }
+        h1, h2, h3 { font-family: Arial, sans-serif; }
+        .box { padding: 8px; border: 1px solid #ccc; }
+        .box.highlight { background: #fff3b5; }
+        .box.highlight.large { font-size: 24px; }
+    </style>
+</head>
+<body>
+    <h1 id="title">Селекторы CSS</h1>
+    <p>Селекторы определяют, какие элементы получат стили.</p>
+    <p class="lead">Один элемент может иметь несколько классов.</p>
+    <div class="box">Обычный блок</div>
+    <div class="box highlight">Выделенный блок</div>
+    <div class="box highlight large">Большой выделенный блок</div>
+</body>
+</html>
