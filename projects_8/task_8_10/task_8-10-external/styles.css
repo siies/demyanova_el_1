@@ -1,0 +1,6 @@
+body { font-family: Arial, sans-serif; background: #f4f6f1; color: #333; }
+h1 { color: darkgreen; }
+p { margin: 12px 0; }
+a { color: blue; }
+a:hover { color: red; }
+.highlight { background: #fff3b5; }
