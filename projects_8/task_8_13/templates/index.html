@@ -3,21 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Оценки студентов</title>
+    <title>Цены товаров</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
 <body>
     <header>
-        <h1>Оценки студентов</h1>
+        <h1>Цены товаров</h1>
     </header>
     <section class="layout">
         <aside>
-            <button type="button" data-url="/api/value/mean">Средний балл</button>
+            <button type="button" data-url="/api/value/mean">Средняя цена</button>
             <button type="button" data-url="/api/value/median">Медиана</button>
-            <button type="button" data-url="/api/value/grades">Количество оценок</button>
-            <button type="button" data-url="/api/chart/histogram" data-type="image">Распределение оценок</button>
-            <button type="button" data-url="/api/chart/bar" data-type="image">Средний балл по курсам</button>
+            <button type="button" data-url="/api/value/prices">Количество цен</button>
+            <button type="button" data-url="/api/chart/histogram" data-type="image">Распределение цен</button>
+            <button type="button" data-url="/api/chart/bar" data-type="image">Средняя цена по категориям</button>
             <button type="button" id="clear">Очистить</button>
         </aside>
         <main id="result">
