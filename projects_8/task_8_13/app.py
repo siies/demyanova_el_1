@@ -17,12 +17,12 @@ ENGINE = create_engine(os.getenv(
 ), connect_args={"connect_timeout": 5})
 
 
-def load_grades():
+def load_prices():
     return pd.read_sql("""
-        SELECT enrollments.grade, courses.course_name
-        FROM enrollments
-        JOIN courses ON enrollments.course_id = courses.course_id
-        WHERE enrollments.grade IS NOT NULL
+        SELECT pr.price, p.category
+        FROM products AS p
+        JOIN prices AS pr ON p.id = pr.product_id
+        WHERE pr.price IS NOT NULL
     """, ENGINE)
 
 
@@ -38,17 +38,17 @@ def test():
 
 @app.get("/api/value/<metric>")
 def value(metric):
-    data = load_grades()
+    data = load_prices()
     if data.empty:
-        return jsonify(error="В базе нет оценок."), 404
+        return jsonify(error="В базе нет цен."), 404
 
-    grades = data["grade"]
+    prices = data["price"]
     if metric == "mean":
-        return jsonify(label="Средний балл", value=round(float(grades.mean()), 2))
+        return jsonify(label="Средняя цена", value=round(float(prices.mean()), 2))
     if metric == "median":
-        return jsonify(label="Медиана", value=round(float(grades.median()), 2))
-    if metric == "grades":
-        return jsonify(label="Количество оценок", value=len(grades))
+        return jsonify(label="Медиана", value=round(float(prices.median()), 2))
+    if metric == "prices":
+        return jsonify(label="Количество цен", value=len(prices))
     return jsonify(error="Неизвестная метрика."), 404
 
 
@@ -57,26 +57,26 @@ def chart(kind):
     if kind not in ("histogram", "bar"):
         return jsonify(error="Неизвестный график."), 404
 
-    data = load_grades()
+    data = load_prices()
     if data.empty:
-        return jsonify(error="В базе нет оценок."), 404
+        return jsonify(error="В базе нет цен."), 404
 
-    grades = data["grade"]
-    mean = round(float(grades.mean()), 2)
-    median = round(float(grades.median()), 2)
+    prices = data["price"]
+    mean = round(float(prices.mean()), 2)
+    median = round(float(prices.median()), 2)
     fig, ax = plt.subplots(figsize=(7, 4))
     if kind == "histogram":
-        ax.hist(grades, bins=10, color="steelblue", edgecolor="white")
+        ax.hist(prices, bins=10, color="steelblue", edgecolor="white")
         ax.axvline(mean, color="darkred", linestyle="--", label=f"Среднее: {mean:.2f}")
-        ax.set_title("Распределение оценок")
-        ax.set_xlabel("Оценка")
+        ax.set_title("Распределение цен")
+        ax.set_xlabel("Цена")
         ax.set_ylabel("Количество")
     else:
-        means = data.groupby("course_name")["grade"].mean()
+        means = data.groupby("category")["price"].mean()
         ax.bar(means.index, means.values, color="seagreen")
         ax.axhline(median, color="darkred", linestyle="--", label=f"Общая медиана: {median:.2f}")
-        ax.set_title("Средний балл по курсам")
-        ax.set_ylabel("Средний балл")
+        ax.set_title("Средняя цена по категориям")
+        ax.set_ylabel("Средняя цена")
         ax.tick_params(axis="x", labelrotation=25)
     ax.legend()
     fig.tight_layout()
@@ -101,7 +101,7 @@ def database_error(error):
     if code == "3D000" or ("database" in detail and "does not exist" in detail):
         return jsonify(error=f"База {ENGINE.url.database} не найдена. Проверьте подключение из Task 5."), 503
     if code in ("42P01", "42703"):
-        return jsonify(error="Проверьте таблицы courses и enrollments и их столбцы в базе из Task 5."), 500
+        return jsonify(error="Проверьте таблицы products и prices и их столбцы в базе из Task 5."), 500
     if isinstance(error, OperationalError):
         return jsonify(error=f"Не удалось подключиться к PostgreSQL на {ENGINE.url.host}:{ENGINE.url.port}. Проверьте контейнер и его порт."), 503
     app.logger.exception("Ошибка SQL")
