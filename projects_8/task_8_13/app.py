@@ -3,17 +3,18 @@ from io import BytesIO
 
 import matplotlib
 import pandas as pd
-from flask import Flask, jsonify, render_template, send_file
+from flask import Flask, jsonify, render_template, request, send_file
 from sqlalchemy import create_engine
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from werkzeug.exceptions import InternalServerError, NotFound
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 app = Flask(__name__)
 ENGINE = create_engine(os.getenv(
-    "DATABASE_URL", "postgresql+psycopg2://postgres:student@localhost:5435/student_task"
-))
+    "DATABASE_URL", "postgresql+psycopg2://postgres:student@127.0.0.1:5435/student_task"
+), connect_args={"connect_timeout": 5})
 
 
 def load_grades():
@@ -88,8 +89,41 @@ def chart(kind):
 
 
 @app.errorhandler(SQLAlchemyError)
+@app.errorhandler(pd.errors.DatabaseError)
 def database_error(error):
-    return jsonify(error="Не удалось получить данные из student_task."), 500
+    if isinstance(error.__cause__, SQLAlchemyError):
+        error = error.__cause__
+    original = getattr(error, "orig", None)
+    code = getattr(original, "pgcode", None)
+    detail = str(original).lower()
+    if code == "28P01" or "password" in detail or "парол" in detail:
+        return jsonify(error="PostgreSQL не принял пароль. Проверьте пароль подключения в DBeaver."), 503
+    if code == "3D000" or ("database" in detail and "does not exist" in detail):
+        return jsonify(error=f"База {ENGINE.url.database} не найдена. Проверьте подключение из Task 5."), 503
+    if code in ("42P01", "42703"):
+        return jsonify(error="Проверьте таблицы courses и enrollments и их столбцы в базе из Task 5."), 500
+    if isinstance(error, OperationalError):
+        return jsonify(error=f"Не удалось подключиться к PostgreSQL на {ENGINE.url.host}:{ENGINE.url.port}. Проверьте контейнер и его порт."), 503
+    app.logger.exception("Ошибка SQL")
+    return jsonify(error="Ошибка запроса к PostgreSQL. Подробности в терминале Flask."), 500
+
+
+@app.errorhandler(UnicodeDecodeError)
+def database_encoding_error(error):
+    app.logger.exception("Ошибка декодирования ответа")
+    return jsonify(error=f"Не удалось прочитать ответ PostgreSQL. Проверьте подключение {ENGINE.url.host}:{ENGINE.url.port} в DBeaver."), 503
+
+
+@app.errorhandler(404)
+@app.errorhandler(500)
+def api_error(error):
+    if not request.path.startswith("/api/"):
+        return error
+    if isinstance(error, NotFound):
+        return jsonify(error="Адрес запроса не найден. Обновите страницу через Ctrl+F5."), 404
+    if isinstance(error, InternalServerError):
+        return jsonify(error="Ошибка сервера. Подробности в терминале Flask."), 500
+    return error
 
 
 if __name__ == "__main__":
